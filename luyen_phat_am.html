@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trò chơi hoá luyện phát âm tiếng Trung – miễn phí</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--text:#e5e7eb;--acc:#22c55e;--warn:#f59e0b;--err:#ef4444;--ok:#10b981}
+    html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,'Apple Color Emoji','Segoe UI Emoji';background:linear-gradient(180deg,#0b1220,#0f172a 30%,#0b1220);color:var(--text)}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    .card{background:rgba(17,24,39,.8);backdrop-filter:blur(6px);border:1px solid rgba(148,163,184,.2);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    h1{font-size:28px;margin:8px 0 2px}
+    .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    label{font-size:13px;color:var(--muted)}
+    select, input[type="text"], textarea{width:100%;padding:10px 12px;background:#0b1020;border:1px solid rgba(148,163,184,.25);border-radius:12px;color:var(--text)}
+    textarea{min-height:80px}
+    button{appearance:none;border:none;background:#1f2937;color:#e5e7eb;padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;transition:.2s;box-shadow:0 6px 16px rgba(0,0,0,.25);border:1px solid rgba(148,163,184,.25)}
+    button:hover{transform:translateY(-1px);filter:brightness(1.05)}
+    .primary{background:linear-gradient(135deg,#22c55e,#16a34a)}
+    .warn{background:linear-gradient(135deg,#f59e0b,#d97706)}
+    .danger{background:linear-gradient(135deg,#ef4444,#dc2626)}
+    .ghost{background:transparent}
+    .pill{border-radius:999px;padding:6px 10px;font-size:12px;border:1px solid rgba(148,163,184,.3)}
+    .grid{display:grid;gap:12px}
+    .muted{color:var(--muted)}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(148,163,184,.15);border:1px solid rgba(148,163,184,.25);font-size:12px;color:#cbd5e1}
+    .out{min-height:46px;border-radius:12px;border:1px dashed rgba(148,163,184,.35);padding:10px}
+    .diff span.ok{color:var(--ok)}
+    .diff span.err{color:var(--err);text-decoration:underline}
+    .diff span.extra{color:#60a5fa}
+    table{width:100%;border-collapse:collapse}
+    th,td{border-bottom:1px solid rgba(148,163,184,.2);padding:8px 6px;text-align:left;font-size:14px}
+    .footer{display:flex;gap:8px;flex-wrap:wrap}
+    .small{font-size:12px}
+    @media (max-width:880px){.row{grid-template-columns:1fr}.row-3{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between">
+        <div>
+          <h1>Web luyện phát âm tiếng Trung (miễn phí)</h1>
+          <p class="sub">Ghi âm → Nhận dạng (Web Speech API) → So sánh với câu mẫu → Nghe mẫu chuẩn (TTS) → Lưu dữ liệu thử nghiệm</p>
+        </div>
+        <div><span class="badge" id="supportBadge">Đang kiểm tra hỗ trợ trình duyệt…</span></div>
+      </div>
+
+      <div class="grid" style="margin-top:8px">
+        <div class="row">
+          <div class="grid">
+            <label>Chọn bộ câu / cấp độ</label>
+            <select id="bank">
+              <option value="hsk1">HSK 1 – câu cơ bản</option>
+              <option value="hsk2">HSK 2 – giao tiếp</option>
+              <option value="hsk3">HSK 3 – tình huống thường ngày</option>
+              <option value="custom">Tuỳ chọn (tự nhập)</option>
+            </select>
+          </div>
+          <div class="grid">
+            <label>Câu mục tiêu</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <select id="sentenceSelect" style="flex:1"></select>
+              <button class="pill" id="randomBtn">Ngẫu nhiên</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" id="customBox" style="display:none">
+          <label>Nhập danh sách câu (mỗi dòng một câu tiếng Trung)</label>
+          <textarea id="customSentences" placeholder="Ví dụ:\n你好！\n我叫安娜。\n我来自越南。\n很高兴认识你！"></textarea>
+          <button id="loadCustom">Nạp danh sách tuỳ chọn</button>
+        </div>
+
+        <div class="row-3">
+          <div class="grid">
+            <label>Phát mẫu chuẩn (TTS)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="speakBtn" class="primary">▶️ Nghe mẫu</button>
+              <button id="slowBtn" class="pill">Chậm</button>
+              <button id="normalBtn" class="pill">Bình thường</button>
+            </div>
+          </div>
+          <div class="grid">
+            <label>Ghi âm & Nhận dạng (zh-CN)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="recBtn">🎤 Bắt đầu ghi</button>
+              <button id="stopBtn" class="warn">⏹ Dừng</button>
+            </div>
+            <small class="muted">Lưu ý: Web Speech API hoạt động tốt nhất trên Chrome máy tính/Android.</small>
+          </div>
+          <div class="grid">
+            <label>Đánh giá & Lưu</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="scoreBtn">✅ Chấm điểm</button>
+              <button id="saveBtn" class="primary">💾 Lưu lần thử</button>
+              <button id="exportBtn" class="pill">⬇️ Xuất CSV</button>
+              <button id="clearBtn" class="danger">🗑 Xoá dữ liệu</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="grid">
+            <label>Kết quả nhận dạng</label>
+            <div class="out" id="recognized"></div>
+          </div>
+          <div class="grid">
+            <label>So sánh với câu mẫu</label>
+            <div class="out diff" id="diff"></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="grid">
+            <label>Điểm tương đồng (Levenshtein, theo ký tự)</label>
+            <div class="out" id="scoreBox">—</div>
+          </div>
+          <div class="grid">
+            <label>Gợi ý</label>
+            <div class="out" id="advice">Bấm <b>Nghe mẫu</b> để nghe phiên bản chuẩn, sau đó <b>Bắt đầu ghi</b> và đọc theo.</div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <label>Lịch sử lần thử (lưu cục bộ trên trình duyệt)</label>
+          <div class="out" style="padding:0">
+            <table id="historyTable">
+              <thead>
+                <tr><th>Thời gian</th><th>Bộ câu</th><th>Mẫu</th><th>Kết quả</th><th>Điểm</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="footer small muted">
+            <span>🔒 Dữ liệu của bạn chỉ lưu trong máy (localStorage). Bạn có thể xuất CSV để làm nghiên cứu.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="small muted" style="margin-top:14px">📌 Gợi ý nghiên cứu: dùng cùng một danh sách câu cho <i>trước test</i> và <i>sau can thiệp</i>, so sánh điểm trung bình, tỉ lệ lỗi ký tự, số lần luyện, thời lượng luyện.
+      Công cụ này không chấm thanh điệu riêng biệt; nếu cần, hãy bổ sung bước chấm tay cho các âm/điệu trọng điểm.</p>
+  </div>
+
+  <script>
+    // ========= CƠ SỞ DỮ LIỆU CÂU MẪU =========
+    const BANKS = {
+      hsk1: [
+        '你好！', '我叫安娜。', '我来自越南。', '很高兴认识你！', '请再说一遍。', '谢谢！', '对不起。', '没关系。', '他是我的老师。', '今天天气很好。'
+      ],
+      hsk2: [
+        '你今天忙不忙？', '我在学中文发音。', '我们一起去吃饭吧。', '这件衣服多少钱？', '请给我一杯水。', '我觉得汉字很有意思。', '你可以帮我吗？', '我已经准备好了。', '明天见！', '现在几点？'
+      ],
+      hsk3: [
+        '我对中国文化很感兴趣。', '请慢一点说，我听得更清楚。', '我最近在准备考试。', '如果有问题，请告诉我。', '他刚从图书馆回来。', '这个句子的语法不太难。', '我们坐地铁去比较快。', '这道菜的味道怎么样？', '我想练习声调和韵母。', '谢谢你的建议，我会努力。'
+      ]
+    };
+
+    // ========= TIỆN ÍCH =========
+    const $ = (s)=>document.querySelector(s);
+    const $$ = (s)=>document.querySelectorAll(s);
+    const storageKey = 'pron_attempts_v1';
+
+    function loadAttempts(){
+      try{ return JSON.parse(localStorage.getItem(storageKey)||'[]'); }catch(e){ return [] }
+    }
+    function saveAttempts(list){ localStorage.setItem(storageKey, JSON.stringify(list)); }
+
+    function populateSentenceSelect(){
+      const bank = $('#bank').value;
+      const sel = $('#sentenceSelect');
+      sel.innerHTML = '';
+      const list = bank==='custom' ? window.CUSTOM_LIST || [] : BANKS[bank];
+      list.forEach((s,i)=>{
+        const opt=document.createElement('option');
+        opt.value = i; opt.textContent = `${i+1}. ${s}`; sel.appendChild(opt);
+      });
+      if(list.length===0){
+        const opt=document.createElement('option');
+        opt.value=''; opt.textContent='(Chưa có câu – hãy nhập ở trên)'; sel.appendChild(opt);
+      }
+    }
+
+    function currentTarget(){
+      const bank = $('#bank').value;
+      const idx = parseInt($('#sentenceSelect').value||'0',10) || 0;
+      const list = bank==='custom' ? (window.CUSTOM_LIST||[]) : BANKS[bank];
+      return list[idx] || '';
+    }
+
+    // Levenshtein distance (character-level)
+    function lev(a,b){
+      const m=a.length, n=b.length;
+      const dp=Array.from({length:m+1},()=>Array(n+1).fill(0));
+      for(let i=0;i<=m;i++) dp[i][0]=i;
+      for(let j=0;j<=n;j++) dp[0][j]=j;
+      for(let i=1;i<=m;i++){
+        for(let j=1;j<=n;j++){
+          const cost = a[i-1]===b[j-1]?0:1;
+          dp[i][j]=Math.min(
+            dp[i-1][j]+1,
+            dp[i][j-1]+1,
+            dp[i-1][j-1]+cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    function diffChars(expected, got){
+      // simple char diff: mark same / different / extra
+      const e=[...expected], g=[...got];
+      const L=Math.max(e.length,g.length);
+      let html='';
+      for(let i=0;i<L;i++){
+        const ec=e[i], gc=g[i];
+        if(ec===gc){ html += `<span class="ok">${ec||''}</span>`; }
+        else if(ec && gc){ html += `<span class="err" title="khác">${gc}</span>`; }
+        else if(ec && !gc){ html += `<span class="err" title="thiếu">□</span>`; }
+        else if(!ec && gc){ html += `<span class="extra" title="thừa">${gc}</span>`; }
+      }
+      return html || '<span class="muted">—</span>';
+    }
+
+    function scoreNow(){
+      const target = currentTarget();
+      const got = $('#recognized').textContent.trim();
+      if(!target || !got){ $('#scoreBox').textContent='—'; return; }
+      const d = lev(target, got);
+      const base = Math.max(target.length, 1);
+      const score = Math.max(0, Math.round(100*(1 - d/base)));
+      $('#diff').innerHTML = diffChars(target, got);
+      $('#scoreBox').textContent = `${score} / 100`;
+      $('#advice').innerHTML = score<80 ? 'Điểm dưới 80 – hãy nghe lại mẫu chuẩn, chú ý từng âm khó và thanh điệu.' : 'Rất tốt! Hãy thử câu tiếp theo hoặc tăng tốc độ.';
+      return score;
+    }
+
+    function renderHistory(){
+      const tbody = $('#historyTable tbody');
+      tbody.innerHTML='';
+      const list = loadAttempts();
+      list.slice().reverse().forEach(r=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML = `<td>${new Date(r.t).toLocaleString()}</td><td>${r.bank}</td><td>${r.target}</td><td>${r.got}</td><td>${r.score}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportCSV(){
+      const rows = [['timestamp','bank','target','recognized','score']];
+      loadAttempts().forEach(r=>rows.push([r.t,r.bank,r.target,r.got,r.score]));
+      const csv = rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href=url; a.download='pronunciation_attempts.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ========= TTS =========
+    let ttsRate = 1.0;
+    function speak(text){
+      if(!('speechSynthesis' in window)) { alert('Trình duyệt không hỗ trợ SpeechSynthesis TTS'); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang='zh-CN';
+      u.rate = ttsRate;
+      const voices = window.speechSynthesis.getVoices();
+      const zh = voices.find(v=>/zh|中文|Chinese/i.test(v.lang+v.name));
+      if(zh) u.voice = zh;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+
+    // ========= STT (Web Speech API) =========
+    let rec=null; let recognizing=false;
+    function initRec(){
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if(!SR){ return null; }
+      const r = new SR();
+      r.lang='zh-CN';
+      r.interimResults=true; r.continuous=true;
+      r.onresult = (e)=>{
+        let txt='';
+        for(let i=e.resultIndex;i<e.results.length;i++){
+          txt += e.results[i][0].transcript;
+        }
+        $('#recognized').textContent = txt.trim();
+      };
+      r.onend = ()=>{ recognizing=false; $('#recBtn').textContent='🎤 Bắt đầu ghi'; };
+      r.onerror = (ev)=>{ console.warn('STT error',ev); };
+      return r;
+    }
+
+    // ========= SỰ KIỆN GIAO DIỆN =========
+    function refreshSupportBadge(){
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const ok1 = !!SR; const ok2 = 'speechSynthesis' in window;
+      const el = $('#supportBadge');
+      if(ok1 && ok2){ el.textContent='✅ Hỗ trợ đầy đủ: STT + TTS'; }
+      else if(ok1){ el.textContent='⚠️ Chỉ STT, thiếu TTS'; }
+      else if(ok2){ el.textContent='⚠️ Chỉ TTS, thiếu STT'; }
+      else { el.textContent='❌ Trình duyệt không hỗ trợ STT/TTS'; }
+    }
+
+    document.addEventListener('DOMContentLoaded', ()=>{
+      refreshSupportBadge();
+      populateSentenceSelect();
+      renderHistory();
+
+      // Bank change
+      $('#bank').addEventListener('change', ()=>{
+        const isCustom = $('#bank').value==='custom';
+        $('#customBox').style.display = isCustom? 'block':'none';
+        populateSentenceSelect();
+      });
+
+      // Custom loader
+      $('#loadCustom').addEventListener('click',()=>{
+        const lines = $('#customSentences').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+        window.CUSTOM_LIST = lines;
+        populateSentenceSelect();
+      });
+
+      // Random
+      $('#randomBtn').addEventListener('click',()=>{
+        const bank = $('#bank').value;
+        const list = bank==='custom' ? (window.CUSTOM_LIST||[]) : BANKS[bank];
+        if(list.length===0) return;
+        const idx = Math.floor(Math.random()*list.length);
+        $('#sentenceSelect').value = String(idx);
+      });
+
+      // TTS controls
+      $('#speakBtn').addEventListener('click', ()=> speak(currentTarget()));
+      $('#slowBtn').addEventListener('click', ()=>{ ttsRate = 0.8; speak(currentTarget()); });
+      $('#normalBtn').addEventListener('click', ()=>{ ttsRate = 1.0; speak(currentTarget()); });
+
+      // STT controls
+      rec = initRec();
+      $('#recBtn').addEventListener('click', ()=>{
+        if(!rec){ alert('Trình duyệt không hỗ trợ Web Speech API. Hãy dùng Chrome.'); return; }
+        if(!recognizing){ rec.start(); recognizing=true; $('#recBtn').textContent='🎙️ Đang ghi…'; }
+      });
+      $('#stopBtn').addEventListener('click', ()=>{ if(recognizing){ rec.stop(); recognizing=false; } });
+
+      // Scoring
+      $('#scoreBtn').addEventListener('click', scoreNow);
+
+      // Save
+      $('#saveBtn').addEventListener('click', ()=>{
+        const bank = $('#bank').value;
+        const target = currentTarget();
+        const got = $('#recognized').textContent.trim();
+        const score = scoreNow() ?? null;
+        if(!target || !got){ alert('Chưa có câu mẫu hoặc kết quả nhận dạng.'); return; }
+        const list = loadAttempts();
+        list.push({t:Date.now(), bank, target, got, score});
+        saveAttempts(list); renderHistory();
+      });
+
+      // Export CSV
+      $('#exportBtn').addEventListener('click', exportCSV);
+
+      // Clear
+      $('#clearBtn').addEventListener('click', ()=>{
+        if(confirm('Xoá toàn bộ dữ liệu đã lưu trên trình duyệt?')){ saveAttempts([]); renderHistory(); }
+      });
+
+      // Update diff when sentence changes
+      $('#sentenceSelect').addEventListener('change', ()=>{
+        $('#diff').innerHTML=''; $('#scoreBox').textContent='—';
+      });
+
+      // Voices may load async
+      if('speechSynthesis' in window){ window.speechSynthesis.onvoiceschanged = ()=>{} }
+    });
+  </script>
+</body>
+</html>
